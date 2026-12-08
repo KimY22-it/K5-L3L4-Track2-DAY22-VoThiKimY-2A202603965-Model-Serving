@@ -39,7 +39,9 @@ Hàm báo `ValueError` khi config mô tả kiến trúc hybrid có lớp `linear
 
 ## 2 · Thứ tự prompt
 
-[điền: TTFT trung vị của A, B (reuse 0), B (reuse 256) và cache_n. Trước khi đo bạn dự đoán gì? Kết quả có khác dự đoán không, vì sao?]
+**Dự đoán trước khi đo.** A (`reuse 0`) sẽ có `cache_n` trung vị cao hơn và TTFT trung vị thấp hơn B (`reuse 0`). Ở A, khối system prompt và danh sách công cụ nằm ở đầu và giữ nguyên giữa các lượt, nên server có thể dùng lại phần lớn tiền tố. Ở B, giờ thay đổi ngay đầu prompt, nên tiền tố chung ngắn và server phải tính lại nhiều token hơn. Tôi dự đoán B (`reuse 256`) sẽ có `cache_n` và TTFT gần với B (`reuse 0`), vì prompt mới vẫn chứa đoạn giờ đã đổi ở đầu.
+
+[Sau khi đo, điền TTFT, `cache_n` và `prompt_n` trung vị của ba biến thể. Đối chiếu kết quả với dự đoán và giải thích nếu có khác biệt.]
 
 ![TTFT theo lượt](../results/prompt_order.svg)
 
