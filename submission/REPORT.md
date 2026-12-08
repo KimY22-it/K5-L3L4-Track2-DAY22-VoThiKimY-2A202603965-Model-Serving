@@ -1,16 +1,16 @@
 # LAB 22 · Báo cáo: engine + quant nào cho Trợ lý Vận hành trên máy của chúng tôi?
 
-Nhóm: [điền tên, 1–3 người] · Máy: [điền chip, RAM, GPU nếu có] · Engine + phiên bản: [điền, ví dụ llama.cpp b12977]
-Model: [điền, ví dụ Qwen3-8B] · Ngày đo: [điền]
+Nhóm: Võ Thị Kim Ý · Máy: Windows 11, CPU AMD64 Family 25 Model 117, GPU AMD Radeon 780M Graphics · Engine: llama.cpp build 13043
+Model: Qwen3-8B (mục 1, 2, 4) và Qwen3-0.6B (mục 3) · Ngày đo: 08/12/2026
 
 ## Khuyến nghị
 
-[điền 2–3 câu: dùng engine nào, bản quant nào, mấy slot (-np); throughput hoặc goodput tại knee dưới SLO; bản đó qua gate hay không.]
+Với Qwen3-0.6B trên llama.cpp build 13043, chọn `Qwen3-0.6B-Q8_0.gguf` để thử nghiệm tiếp vì bản này qua cả gate KLD và gate tiếng Việt đã đo. Số slot cho bản 0.6B còn cần đo dưới tải. Sweep trên Qwen3-8B `Q4_K_M` chưa xác định được knee dưới SLO với 1, 2 hoặc 4 slot, nên chưa đủ căn cứ chốt cấu hình triển khai.
 
 | | Giá trị | Lấy từ |
 |---|---|---|
-| Bản quant khuyến nghị | [điền tên file] | `results/quant.json` |
-| Số slot (-np) | [điền] | `results/sweep.json` |
+| Bản quant khuyến nghị | `Qwen3-0.6B-Q8_0.gguf` cho thử nghiệm tiếp, qua gate đã đo | `results/quant.json` |
+| Số slot (-np) | Chưa xác định cho Qwen3-0.6B. Sweep đã thử 1, 2 và 4 slot trên Qwen3-8B | `results/sweep.json` |
 | Knee dưới SLO (req/s) | Chưa xác định với 1, 2 hoặc 4 slot | `results/sweep.json` |
 | SLO đã ghi trước khi đo | TTFT p95 ≤ 2 s · ITL ≤ 100 ms | Ngưỡng mặc định của lab |
 
@@ -43,11 +43,11 @@ Hàm báo `ValueError` khi config mô tả kiến trúc hybrid có lớp `linear
 
 Đo với `Qwen3-8B-Q4_K_M.gguf` trên llama.cpp build 13043, context 8192 và một slot (`-np 1`). Mỗi biến thể có 20 lượt đo sau một lượt làm nóng. [Dữ liệu từng lượt](../results/prompt_order.json)
 
-| Biến thể | TTFT trung vị (s) | `cache_n` trung vị (token) | `prompt_n` trung vị (token) |
+| Biến thể | TTFT trung vị (ms) | `cache_n` trung vị (token) | `prompt_n` trung vị (token) |
 |---|---:|---:|---:|
-| A (`reuse 0`) | 0,362 | 2 990 | 42,5 |
-| B (`reuse 0`) | 13,977 | 14 | 3 018,5 |
-| B (`reuse 256`) | 14,691 | 14 | 3 018,5 |
+| A (`reuse 0`) | 362 | 2 990 | 42,5 |
+| B (`reuse 0`) | 13977 | 14 | 3 018,5 |
+| B (`reuse 256`) | 14691 | 14 | 3 018,5 |
 
 Kết quả phù hợp với dự đoán về tái sử dụng cache. Ở A, phần đầu cố định giúp lấy lại khoảng 2 990 token từ cache. Khi đưa giờ lên đầu ở B, tiền tố chung rút xuống còn 14 token theo trung vị, khiến server phải xử lý lại khoảng 3 019 token. TTFT trung vị của B (`reuse 0`) cao gấp khoảng 38,6 lần A.
 
@@ -60,7 +60,14 @@ Bật `reuse 256` ở B cho cùng trung vị `cache_n` và `prompt_n`, phù hợ
 
 Ngưỡng đã ghi trong `submission/gate.json` trước khi đo gồm mean KLD ≤ 0,05, same-top ≥ 90% và mức giảm điểm tiếng Việt ≤ 5 điểm phần trăm. Các ngưỡng này nhằm giữ phân phối dự đoán gần bản BF16, giữ cùng token xác suất cao nhất ở ít nhất 90% vị trí và chấp nhận giảm tối đa một câu đúng trên 30 task tiếng Việt so với bản tham chiếu.
 
-[điền: bảng kích thước, tg t/s ± độ lệch, pp t/s, mean KLD, same-top %, điểm tiếng Việt, qua/trượt gate. Quant tăng tốc pha nào, không tăng tốc pha nào?]
+Do thiếu base logits do giáo viên cấp cho Qwen3-8B và để giảm nhu cầu bộ nhớ, mục này dùng Qwen3-0.6B. Base logits được tạo từ bản BF16 của 0.6B. Hai bản quant dùng cùng 8 chunk × 512 token để tính KLD. Tốc độ `pp512` và `tg128` là trung bình ± độ lệch chuẩn của 3 lần lặp trên AMD Radeon 780M Graphics.
+
+| Bản quant | GiB | Decode `tg128` (token/s) | Prefill `pp512` (token/s) | Mean KLD | Same-top | PPL / PPL BF16 | Task tiếng Việt | Gate |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `Qwen3-0.6B-Q4_K_M.gguf` | 0,369 | 135,5 ± 7,0 | 3 470,3 ± 125,1 | 0,057470 | 85,539% | 1,0402 | 16/30 (53,33%) | Trượt |
+| `Qwen3-0.6B-Q8_0.gguf` | 0,596 | 105,7 ± 1,7 | 3 726,1 ± 82,5 | 0,001459 | 97,549% | 0,9984 | 22/30 (73,33%) | Qua |
+
+`Q4_K_M` decode nhanh hơn khoảng 28,2% và prefill chậm hơn khoảng 6,9% so với `Q8_0`. Bản `Q4_K_M` vượt ngưỡng KLD, thấp hơn ngưỡng same-top và đúng ít hơn 6 câu tiếng Việt, tương ứng giảm 20 điểm phần trăm so với `Q8_0`. Bản `Q8_0` đạt hai ngưỡng phân phối và là mốc chấm điểm tiếng Việt, nên mức giảm của bản này bằng 0. Bài kiểm tra context dài là tùy chọn và chưa thực hiện. [Dữ liệu quant](../results/quant.json)
 
 ![Quant ladder](../results/quant.svg)
 
@@ -87,4 +94,6 @@ Ngưỡng đã ghi trong `submission/gate.json` trước khi đo gồm mean KLD 
 
 ## Giới hạn
 
-[điền: điều gì có thể làm số của bạn sai hoặc không áp dụng được ở nơi khác: máy đang chạy app khác, số lần lặp, model nhỏ hơn đề, tập văn bản KLD nhỏ, task tiếng Việt chỉ 30 câu…]
+- Gate của CP3 áp dụng cho Qwen3-0.6B. Kết quả tải của CP4 áp dụng cho Qwen3-8B `Q4_K_M`. Cần đo tải trên 0.6B `Q8_0` trước khi chọn số slot cho bản này.
+- Benchmark tốc độ dùng 3 lần lặp. Bộ KLD dùng 8 chunk và bài tiếng Việt có 30 câu, nên kết quả chất lượng chỉ phản ánh các mẫu đã thử.
+- Sweep dùng 20 request mỗi mức tải và một seed. Các đường 1 và 2 slot dừng sau một điểm do vượt ngưỡng dừng sớm. Chưa có dữ liệu thấp hơn 0,159 req/s để xác định liệu có knee ở vùng tải nhẹ hơn.
