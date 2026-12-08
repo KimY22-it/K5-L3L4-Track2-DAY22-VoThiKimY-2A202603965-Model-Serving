@@ -97,3 +97,5 @@ Do thiếu base logits do giáo viên cấp cho Qwen3-8B và để giảm nhu c�
 - Gate của CP3 áp dụng cho Qwen3-0.6B. Kết quả tải của CP4 áp dụng cho Qwen3-8B `Q4_K_M`. Cần đo tải trên 0.6B `Q8_0` trước khi chọn số slot cho bản này.
 - Benchmark tốc độ dùng 3 lần lặp. Bộ KLD dùng 8 chunk và bài tiếng Việt có 30 câu, nên kết quả chất lượng chỉ phản ánh các mẫu đã thử.
 - Sweep dùng 20 request mỗi mức tải và một seed. Các đường 1 và 2 slot dừng sau một điểm do vượt ngưỡng dừng sớm. Chưa có dữ liệu thấp hơn 0,159 req/s để xác định liệu có knee ở vùng tải nhẹ hơn.
+
+**Kiểm tra bài nộp.** `python verify.py` cho kết quả **25 PASS, 1 FAIL**. Kiểm tra duy nhất chưa đạt là số mức tải ở mục 4. Bộ kiểm tra yêu cầu ít nhất 4 mức tải cho mỗi cấu hình. Cấu hình 1 và 2 slot có 1 mức đo do TTFT p95 vượt ngưỡng dừng sớm 5 giây ngay ở mức tải đầu tiên. Cấu hình 4 slot có 6 mức đo. [Dữ liệu sweep](../results/sweep.json)
