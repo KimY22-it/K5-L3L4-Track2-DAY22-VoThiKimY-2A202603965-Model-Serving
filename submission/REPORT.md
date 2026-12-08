@@ -16,7 +16,26 @@ Model: [điền, ví dụ Qwen3-8B] · Ngày đo: [điền]
 
 ## 1 · KV calculator
 
-[điền: bytes/token của ba config, công thức đã dùng, và so sánh với số llama-server báo ở cùng -c. Lệch bao nhiêu, vì sao.]
+Với full attention, mỗi token lưu một vector K và một vector V cho mỗi KV head ở mỗi layer. Từ các trường `num_hidden_layers`, `num_key_value_heads` và `head_dim` trong config, tính `byte/token = 2 × số layer × số KV head × head_dim × byte/phần tử`. Cache `f16` dùng 2 byte/phần tử. Cache `q8_0` dùng 34 byte mỗi khối 32 phần tử, gồm 32 giá trị int8 và 2 byte lưu hệ số scale.
+
+| Config | Số layer | Số KV head | `head_dim` | `f16` (byte/token) | `f16` tại 4096 token (MiB) |
+|---|---:|---:|---:|---:|---:|
+| Qwen3-0.6B | 28 | 8 | 128 | 114 688 | 448 |
+| Qwen3-1.7B | 28 | 8 | 128 | 114 688 | 448 |
+| Qwen3-4B | 36 | 8 | 128 | 147 456 | 576 |
+| Qwen3-8B | 36 | 8 | 128 | 147 456 | 576 |
+| Qwen3-14B | 40 | 8 | 128 | 163 840 | 640 |
+
+Đối chiếu với `Qwen3-8B-Q4_K_M.gguf` trên Windows 11 bằng llama.cpp build 13043, dùng `-c 4096 -np 1 -v`. Lấy số từ lượt cấp phát cuối trong log. Dòng `KV buffer size = 0.00 MiB` thuộc lượt thử `fit`.
+
+| Kiểu cache K và V | Byte/token | Tính ở 4096 token (MiB) | `llama-server` (MiB) | Sai lệch |
+|---|---:|---:|---:|---:|
+| `f16` | 147 456 | 576,00 | 576,00 | 0,00% |
+| `q8_0` | 78 336 | 306,00 | 306,00 | 0,00% |
+
+Cả hai phép đo đều đạt ngưỡng sai lệch ≤ 2%. Server báo đúng 4096 ô KV cho 36 layer và dùng đúng kiểu cache đã yêu cầu. Tổng dung lượng tính bằng `byte/token × 4096 / 2**20` khớp với log ở độ chính xác hiển thị. [Kết quả đo](../results/kv.json)
+
+Hàm báo `ValueError` khi config mô tả kiến trúc hybrid có lớp `linear_attention` hoặc MLA có trường `kv_lora_rank`. Hybrid có phần trạng thái truy hồi riêng, còn MLA lưu biểu diễn nén, nên công thức K và V đầy đủ ở trên không áp dụng cho hai trường hợp này.
 
 ## 2 · Thứ tự prompt
 
