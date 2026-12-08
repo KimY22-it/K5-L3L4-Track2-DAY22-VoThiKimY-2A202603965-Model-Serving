@@ -41,7 +41,17 @@ Hàm báo `ValueError` khi config mô tả kiến trúc hybrid có lớp `linear
 
 **Dự đoán trước khi đo.** A (`reuse 0`) sẽ có `cache_n` trung vị cao hơn và TTFT trung vị thấp hơn B (`reuse 0`). Ở A, khối system prompt và danh sách công cụ nằm ở đầu và giữ nguyên giữa các lượt, nên server có thể dùng lại phần lớn tiền tố. Ở B, giờ thay đổi ngay đầu prompt, nên tiền tố chung ngắn và server phải tính lại nhiều token hơn. Tôi dự đoán B (`reuse 256`) sẽ có `cache_n` và TTFT gần với B (`reuse 0`), vì prompt mới vẫn chứa đoạn giờ đã đổi ở đầu.
 
-[Sau khi đo, điền TTFT, `cache_n` và `prompt_n` trung vị của ba biến thể. Đối chiếu kết quả với dự đoán và giải thích nếu có khác biệt.]
+Đo với `Qwen3-8B-Q4_K_M.gguf` trên llama.cpp build 13043, context 8192 và một slot (`-np 1`). Mỗi biến thể có 20 lượt đo sau một lượt làm nóng. [Dữ liệu từng lượt](../results/prompt_order.json)
+
+| Biến thể | TTFT trung vị (s) | `cache_n` trung vị (token) | `prompt_n` trung vị (token) |
+|---|---:|---:|---:|
+| A (`reuse 0`) | 0,362 | 2 990 | 42,5 |
+| B (`reuse 0`) | 13,977 | 14 | 3 018,5 |
+| B (`reuse 256`) | 14,691 | 14 | 3 018,5 |
+
+Kết quả phù hợp với dự đoán về tái sử dụng cache. Ở A, phần đầu cố định giúp lấy lại khoảng 2 990 token từ cache. Khi đưa giờ lên đầu ở B, tiền tố chung rút xuống còn 14 token theo trung vị, khiến server phải xử lý lại khoảng 3 019 token. TTFT trung vị của B (`reuse 0`) cao gấp khoảng 38,6 lần A.
+
+Bật `reuse 256` ở B cho cùng trung vị `cache_n` và `prompt_n`, phù hợp với việc đoạn giờ mới ở đầu prompt vẫn làm đứt tiền tố chung. TTFT trung vị đo được tăng 0,715 s, khoảng 5,1%. Cần đo lặp để xác định mức tăng này có lặp lại hay không.
 
 ![TTFT theo lượt](../results/prompt_order.svg)
 
