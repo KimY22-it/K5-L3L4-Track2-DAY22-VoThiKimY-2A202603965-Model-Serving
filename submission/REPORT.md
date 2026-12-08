@@ -12,7 +12,7 @@ Model: [điền, ví dụ Qwen3-8B] · Ngày đo: [điền]
 | Bản quant khuyến nghị | [điền tên file] | `results/quant.json` |
 | Số slot (-np) | [điền] | `results/sweep.json` |
 | Knee dưới SLO (req/s) | [điền] | `results/sweep.json` |
-| SLO đã ghi trước khi đo | TTFT p95 ≤ [điền] s · ITL ≤ [điền] ms | |
+| SLO đã ghi trước khi đo | TTFT p95 ≤ 2 s · ITL ≤ 100 ms | Ngưỡng mặc định của lab |
 
 ## 1 · KV calculator
 
@@ -65,6 +65,8 @@ Ngưỡng đã ghi trong `submission/gate.json` trước khi đo gồm mean KLD 
 ![Quant ladder](../results/quant.svg)
 
 ## 4 · Knee
+
+**SLO trước khi đo.** Dùng ngưỡng mặc định của lab cho mọi mức tải và số slot. TTFT p95 phải ≤ 2 s và ITL phải ≤ 100 ms.
 
 [điền: p95 TTFT theo rate cho từng -np, knee của từng đường, đổi lại ITL thế nào khi thêm slot.]
 
