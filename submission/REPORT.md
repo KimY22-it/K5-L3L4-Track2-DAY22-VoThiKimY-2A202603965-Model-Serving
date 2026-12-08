@@ -57,7 +57,8 @@ Bật `reuse 256` ở B cho cùng trung vị `cache_n` và `prompt_n`, phù hợ
 
 ## 3 · Quant ladder và gate
 
-Ngưỡng (đã ghi trong `submission/gate.json` trước khi đo): [điền ba ngưỡng và một câu lý do]
+
+Ngưỡng đã ghi trong `submission/gate.json` trước khi đo gồm mean KLD ≤ 0,05, same-top ≥ 90% và mức giảm điểm tiếng Việt ≤ 5 điểm phần trăm. Các ngưỡng này nhằm giữ phân phối dự đoán gần bản BF16, giữ cùng token xác suất cao nhất ở ít nhất 90% vị trí và chấp nhận giảm tối đa một câu đúng trên 30 task tiếng Việt so với bản tham chiếu.
 
 [điền: bảng kích thước, tg t/s ± độ lệch, pp t/s, mean KLD, same-top %, điểm tiếng Việt, qua/trượt gate. Quant tăng tốc pha nào, không tăng tốc pha nào?]
 

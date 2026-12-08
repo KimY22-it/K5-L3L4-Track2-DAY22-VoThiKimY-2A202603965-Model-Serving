@@ -1,6 +1,6 @@
 {
- "max_mean_kld": null,
- "min_same_top_pct": null,
- "max_vi_drop_pts": null,
- "why": ""
+ "max_mean_kld": 0.05,
+ "min_same_top_pct": 90,
+ "max_vi_drop_pts": 5,
+ "why": "Giữ phân phối dự đoán gần bản BF16, yêu cầu ít nhất 90% vị trí có cùng token xác suất cao nhất và chỉ chấp nhận giảm tối đa 1 câu đúng trên bộ 30 task tiếng Việt so với bản tham chiếu."
 }
