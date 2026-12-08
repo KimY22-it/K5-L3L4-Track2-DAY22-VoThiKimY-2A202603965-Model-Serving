@@ -11,7 +11,7 @@ Model: [điền, ví dụ Qwen3-8B] · Ngày đo: [điền]
 |---|---|---|
 | Bản quant khuyến nghị | [điền tên file] | `results/quant.json` |
 | Số slot (-np) | [điền] | `results/sweep.json` |
-| Knee dưới SLO (req/s) | [điền] | `results/sweep.json` |
+| Knee dưới SLO (req/s) | Chưa xác định với 1, 2 hoặc 4 slot | `results/sweep.json` |
 | SLO đã ghi trước khi đo | TTFT p95 ≤ 2 s · ITL ≤ 100 ms | Ngưỡng mặc định của lab |
 
 ## 1 · KV calculator
@@ -68,7 +68,20 @@ Ngưỡng đã ghi trong `submission/gate.json` trước khi đo gồm mean KLD 
 
 **SLO trước khi đo.** Dùng ngưỡng mặc định của lab cho mọi mức tải và số slot. TTFT p95 phải ≤ 2 s và ITL phải ≤ 100 ms.
 
-[điền: p95 TTFT theo rate cho từng -np, knee của từng đường, đổi lại ITL thế nào khi thêm slot.]
+Đo `Qwen3-8B-Q4_K_M.gguf` bằng llama.cpp build 13043. Tải đến theo Poisson open-loop, dùng chung prefix, 20 request mỗi mức và 32 token sinh mỗi request. Các ô trống tương ứng với mức tải script chưa đo do đã dừng theo điều kiện TTFT p95 vượt 5 s.
+
+| Tải (req/s) | TTFT p95, 1 slot (s) | ITL p50, 1 slot (ms) | TTFT p95, 2 slot (s) | ITL p50, 2 slot (ms) | TTFT p95, 4 slot (s) | ITL p50, 4 slot (ms) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0,159 | 6,20 | 104,6 | 6,92 | 130,0 | 3,34 | 134,4 |
+| 0,239 | | | | | 3,84 | 145,9 |
+| 0,319 | | | | | 1,71 | 102,5 |
+| 0,399 | | | | | 1,54 | 149,9 |
+| 0,478 | | | | | 1,79 | 138,0 |
+| 0,638 | | | | | 6,27 | 168,8 |
+
+**Knee.** Cả ba cấu hình đều vượt TTFT p95 2 s ngay tại mức tải thấp nhất đã thử (0,159 req/s), nên script trả `knee_rate: null` cho cả ba. Với 4 slot, TTFT p95 đạt ngưỡng ở các mức 0,319–0,478 req/s sau điểm trượt đầu tiên. Quy tắc tính knee dừng ở điểm trượt đầu tiên, và ITL p50 ở cả ba mức này vẫn vượt 100 ms.
+
+**Ảnh hưởng của số slot.** Tại cùng tải 0,159 req/s, 4 slot cho TTFT p95 thấp nhất (3,34 s). ITL p50 tăng từ 104,6 ms với 1 slot lên 130,0 ms với 2 slot và 134,4 ms với 4 slot, tức là thời gian giữa các token dài hơn khi thêm slot ở mức tải này. Goodput cao nhất quan sát được là 0,106 req/s với 4 slot tại tải 0,319 req/s. Goodput đếm các request riêng lẻ đạt cả hai ngưỡng. [Dữ liệu sweep](../results/sweep.json)
 
 ![Knee](../results/sweep.svg)
 
